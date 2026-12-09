@@ -12,7 +12,7 @@ from loguru import logger
 from openai import AsyncAzureOpenAI, AsyncOpenAI
 
 from pipecat.services.azure.common import AzureTokenProvider
-from pipecat.services.openai.base_llm import BaseOpenAILLMService
+from pipecat.services.openai.base_llm import BaseOpenAILLMService, create_http_client
 from pipecat.services.openai.llm import OpenAILLMService
 from pipecat.utils.deprecation import warn_deprecated
 
@@ -150,6 +150,7 @@ class AzureLLMService(OpenAILLMService):
             return AsyncOpenAI(
                 api_key=self._token_provider or api_key,
                 base_url=self._endpoint.rstrip("/") + "/",
+                http_client=create_http_client(),
             )
 
         logger.debug(f"Creating Azure OpenAI client with endpoint {self._endpoint}")
@@ -158,4 +159,5 @@ class AzureLLMService(OpenAILLMService):
             azure_endpoint=self._endpoint,
             api_version=self._api_version,
             azure_ad_token_provider=self._token_provider,
+            http_client=create_http_client(),
         )

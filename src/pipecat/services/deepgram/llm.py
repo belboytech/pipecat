@@ -10,14 +10,13 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from loguru import logger
-from openai import AsyncOpenAI, DefaultAsyncHttpxClient
+from openai import AsyncOpenAI
 from openai._types import NotGiven as OpenAINotGiven
 
 from pipecat.adapters.llm.services.open_ai_adapter import OpenAILLMInvocationParams
 from pipecat.processors.aggregators.llm_context import LLMContext
-from pipecat.services.openai.base_llm import BaseOpenAILLMService
+from pipecat.services.openai.base_llm import BaseOpenAILLMService, create_http_client
 from pipecat.services.openai.llm import OpenAILLMService
-from pipecat.utils.http import connection_limits
 from pipecat.utils.types import NOT_GIVEN, NotGiven, is_given
 
 # Settings with no ``/v1/think`` request field. The endpoint rejects any field it
@@ -126,12 +125,7 @@ class DeepgramLLMService(OpenAILLMService):
         return AsyncOpenAI(
             api_key=api_key,
             base_url=base_url,
-            http_client=DefaultAsyncHttpxClient(
-                limits=connection_limits(
-                    max_keepalive_connections=100, max_connections=1000, keepalive_expiry=None
-                ),
-                event_hooks={"request": [_route_to_think]},
-            ),
+            http_client=create_http_client(event_hooks={"request": [_route_to_think]}),
             default_headers={**(default_headers or {}), "Authorization": f"Token {api_key}"},
         )
 

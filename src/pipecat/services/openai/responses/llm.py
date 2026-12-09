@@ -19,7 +19,7 @@ from typing import Any, Literal
 
 from loguru import logger
 from openai import NOT_GIVEN as OPENAI_NOT_GIVEN
-from openai import APITimeoutError, AsyncOpenAI, AsyncStream, DefaultAsyncHttpxClient
+from openai import APITimeoutError, AsyncOpenAI, AsyncStream
 from openai._types import NotGiven as OpenAINotGiven
 from openai.types.responses import (
     ResponseCompletedEvent,
@@ -63,10 +63,13 @@ from pipecat.services.llm_service import (
     WebsocketReconnectedError,
 )
 from pipecat.services.openai._errors import classify_openai_error
-from pipecat.services.openai.base_llm import OPENAI_MODEL_WITHOUT_RESPONSE_SCHEMA
+from pipecat.services.openai.base_llm import (
+    OPENAI_MODEL_WITHOUT_RESPONSE_SCHEMA,
+    create_http_client,
+)
 from pipecat.services.settings import LLMSettings
 from pipecat.utils.errors import ErrorCategory
-from pipecat.utils.http import TIMEOUT_EXCEPTIONS, connection_limits
+from pipecat.utils.http import TIMEOUT_EXCEPTIONS
 from pipecat.utils.tracing.service_decorators import traced_llm
 from pipecat.utils.types import NOT_GIVEN, NotGiven, assert_given
 
@@ -383,11 +386,7 @@ class _BaseOpenAIResponsesLLMService(LLMService[OpenAIResponsesLLMAdapter]):
             base_url=base_url,
             organization=organization,
             project=project,
-            http_client=DefaultAsyncHttpxClient(
-                limits=connection_limits(
-                    max_keepalive_connections=100, max_connections=1000, keepalive_expiry=None
-                )
-            ),
+            http_client=create_http_client(),
             default_headers=default_headers,
         )
 

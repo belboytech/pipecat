@@ -89,6 +89,32 @@ OPENAI_MODEL_WITHOUT_RESPONSE_SCHEMA = re.compile(
     r"^(gpt-3\.5|gpt-4($|-)|gpt-4o-2024-05-13|chatgpt-4o|o1-mini|o1-preview)"
 )
 
+#: How long an idle connection is kept open, in seconds. A conversation's
+#: requests come seconds apart, and a connection closed in between costs the
+#: next one a new TLS handshake. Past this, a connection may have been dropped
+#: on the way without notice, so the next request opens a new one rather than
+#: waiting on a dead one.
+KEEPALIVE_EXPIRY_SECS = 90.0
+
+
+def create_http_client(**kwargs: Any) -> DefaultAsyncHttpxClient:
+    """Create the HTTP client an OpenAI-compatible LLM service's SDK client uses.
+
+    Args:
+        **kwargs: Further client arguments, such as ``event_hooks``.
+
+    Returns:
+        A client that keeps idle connections for ``KEEPALIVE_EXPIRY_SECS``.
+    """
+    return DefaultAsyncHttpxClient(
+        limits=connection_limits(
+            max_keepalive_connections=100,
+            max_connections=1000,
+            keepalive_expiry=KEEPALIVE_EXPIRY_SECS,
+        ),
+        **kwargs,
+    )
+
 
 class BaseOpenAILLMService(LLMService[OpenAILLMAdapter]):
     """Base class for all services that use the AsyncOpenAI client.
@@ -316,11 +342,7 @@ class BaseOpenAILLMService(LLMService[OpenAILLMAdapter]):
             base_url=base_url,
             organization=organization,
             project=project,
-            http_client=DefaultAsyncHttpxClient(
-                limits=connection_limits(
-                    max_keepalive_connections=100, max_connections=1000, keepalive_expiry=None
-                )
-            ),
+            http_client=create_http_client(),
             default_headers=default_headers,
         )
 

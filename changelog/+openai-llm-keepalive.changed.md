@@ -1,0 +1,1 @@
+- The OpenAI-compatible LLM services build their HTTP clients with one helper, `create_http_client()`, and keep idle connections for 90 seconds (`KEEPALIVE_EXPIRY_SECS`) rather than indefinitely, so a connection dropped on the way without notice isn't reused.

@@ -1,0 +1,1 @@
+- Fixed `AzureLLMService` closing connections idle for 5 seconds, which made a conversation's requests open new ones. Its client is now built with `create_http_client()`, like the other OpenAI-compatible LLM services', and keeps idle connections for `KEEPALIVE_EXPIRY_SECS`.

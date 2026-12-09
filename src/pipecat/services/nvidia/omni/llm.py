@@ -37,7 +37,6 @@ from openai import (
     APIStatusError,
     AsyncOpenAI,
     BadRequestError,
-    DefaultAsyncHttpxClient,
     UnprocessableEntityError,
 )
 from openai._types import NotGiven as OpenAINotGiven
@@ -67,9 +66,9 @@ from pipecat.frames.frames import (
 from pipecat.processors.aggregators.llm_context import LLMContext, LLMStandardMessage
 from pipecat.processors.frame_processor import FrameDirection
 from pipecat.services.nvidia.llm import NvidiaLLMService, NvidiaLLMSettings
-from pipecat.services.openai.base_llm import BaseOpenAILLMService
+from pipecat.services.openai.base_llm import BaseOpenAILLMService, create_http_client
 from pipecat.utils.errors import ErrorCategory
-from pipecat.utils.http import TIMEOUT_EXCEPTIONS, connection_limits
+from pipecat.utils.http import TIMEOUT_EXCEPTIONS
 from pipecat.utils.time import time_now_iso8601
 from pipecat.utils.types import NOT_GIVEN, NotGiven, assert_given
 
@@ -268,11 +267,7 @@ class NvidiaOmniLLMService(NvidiaLLMService):
             timeout=self._request_timeout_secs,
             organization=organization,
             project=project,
-            http_client=DefaultAsyncHttpxClient(
-                limits=connection_limits(
-                    max_keepalive_connections=100, max_connections=1000, keepalive_expiry=None
-                )
-            ),
+            http_client=create_http_client(),
             default_headers=default_headers,
         )
 
