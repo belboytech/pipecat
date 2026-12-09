@@ -346,6 +346,10 @@ class BaseOpenAILLMService(LLMService[OpenAILLMAdapter]):
             default_headers=default_headers,
         )
 
+    async def warm(self):
+        """Open the HTTP connection with a request for the model list, which costs no tokens."""
+        await self._client.models.list()
+
     def can_generate_metrics(self) -> bool:
         """Check if this service can generate processing metrics.
 

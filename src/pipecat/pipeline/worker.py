@@ -183,6 +183,11 @@ class PipelineParams(BaseModel):
             Part of expressive conversation (alpha).
         enable_heartbeats: Whether to enable heartbeat monitoring.
         enable_metrics: Whether to enable metrics collection.
+        enable_prewarming: Whether services open their connections while the
+            pipeline sets up, so their first requests don't pay to connect.
+            Each service warms up in the background through
+            :meth:`~pipecat.services.ai_service.AIService.warm`; one that connects
+            in its setup is warm already.
         enable_usage_metrics: Whether to enable usage metrics.
         heartbeats_period_secs: Period between heartbeats in seconds.
         heartbeats_monitor_secs: Timeout (in seconds) before warning about
@@ -200,6 +205,7 @@ class PipelineParams(BaseModel):
     expression_policy: ExpressionPolicy | None = None
     enable_heartbeats: bool = False
     enable_metrics: bool = False
+    enable_prewarming: bool = False
     enable_usage_metrics: bool = False
     heartbeats_period_secs: float = HEARTBEAT_SECS
     heartbeats_monitor_secs: float = HEARTBEAT_MONITOR_SECS
@@ -1466,6 +1472,7 @@ class PipelineWorker(BaseWorker):
             clock=self._clock,
             enable_expressive_conversation=self._params.enable_expressive_conversation,
             enable_metrics=self._params.enable_metrics,
+            enable_prewarming=self._params.enable_prewarming,
             enable_tracing=self._enable_tracing,
             enable_usage_metrics=self._params.enable_usage_metrics,
             expression_policy=self._params.expression_policy,

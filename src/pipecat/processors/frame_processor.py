@@ -83,6 +83,9 @@ class FrameProcessorSetup:
             expressive conversation (alpha). See
             :attr:`~pipecat.pipeline.worker.PipelineParams.enable_expressive_conversation`.
         enable_metrics: Whether to enable performance metrics collection.
+        enable_prewarming: Whether services open their connections while the
+            pipeline sets up. See
+            :attr:`~pipecat.pipeline.worker.PipelineParams.enable_prewarming`.
         enable_tracing: Whether to enable OpenTelemetry tracing.
         enable_usage_metrics: Whether to enable usage metrics collection.
         expression_policy: Which expression tags the LLMs are offered and when
@@ -112,6 +115,7 @@ class FrameProcessorSetup:
     audio_out_sample_rate: int = 24000
     enable_expressive_conversation: bool = False
     enable_metrics: bool = False
+    enable_prewarming: bool = False
     enable_tracing: bool = False
     enable_usage_metrics: bool = False
     expression_policy: ExpressionPolicy | None = None

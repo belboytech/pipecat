@@ -10,6 +10,7 @@ Provides the foundation for all AI services in the Pipecat framework, including
 model management, settings handling, and frame processing lifecycle methods.
 """
 
+import asyncio
 from collections.abc import AsyncGenerator
 from dataclasses import fields
 from typing import Any
@@ -61,6 +62,7 @@ class AIService(FrameProcessor):
         self._session_properties: dict[str, Any] = {}
         self._tracing_enabled: bool = False
         self._tracing_context = None
+        self._prewarm_task: asyncio.Task | None = None
 
     @property
     def settings(self) -> ServiceSettings:
@@ -113,6 +115,35 @@ class AIService(FrameProcessor):
         await super().setup(setup)
         self._tracing_enabled = setup.enable_tracing
         self._tracing_context = setup.tracing_context
+        if setup.enable_prewarming:
+            # In the background, so a slow or unreachable provider can't hold
+            # up the pipeline's start.
+            self._prewarm_task = self.create_task(self._prewarm(), "prewarm")
+
+    async def cleanup(self):
+        """Release the service's resources at teardown."""
+        await super().cleanup()
+        if self._prewarm_task is not None:
+            await self.cancel_task(self._prewarm_task)
+            self._prewarm_task = None
+
+    async def warm(self):
+        """Open the connection to the provider ahead of the first request.
+
+        A pipeline whose ``PipelineParams`` set ``enable_prewarming`` calls this
+        while it sets up. A service that connects in :meth:`setup`, such as a
+        websocket service, is already warm and keeps this default, which does
+        nothing. A service that opens its connection with its first request
+        overrides it with a cheap request on the same client, so that request
+        doesn't pay for DNS, TCP and TLS. A failure only forfeits that saving,
+        so the pipeline logs it and carries on.
+        """
+
+    async def _prewarm(self):
+        try:
+            await self.warm()
+        except Exception as e:
+            logger.debug(f"{self}: warming up the connection failed (ignored): {e}")
 
     async def start(self, frame: StartFrame):
         """Start the AI service.

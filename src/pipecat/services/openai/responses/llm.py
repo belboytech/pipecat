@@ -1389,6 +1389,10 @@ class OpenAIResponsesHttpLLMService(_BaseOpenAIResponsesLLMService):
         )
     """
 
+    async def warm(self):
+        """Open the HTTP connection with a request for the model list, which costs no tokens."""
+        await self._client.models.list()
+
     async def process_frame(self, frame: Frame, direction: FrameDirection):
         """Process frames for LLM completion requests.
 
